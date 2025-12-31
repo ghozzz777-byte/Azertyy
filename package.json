@@ -1,0 +1,12 @@
+{
+  "name": azertyy",
+  "version": "1.0.0",
+  "description": "WhatsApp Bot Azertyy",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "author": "azertyy",
+  "license": "MIT",
+  "dependencies": {}
+}
