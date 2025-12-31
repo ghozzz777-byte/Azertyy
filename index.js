@@ -1,27 +1,45 @@
-require('./config')
-const {
-  default: makeWASocket,
-  useMultiFileAuthState
-} = require('@whiskeysockets/baileys')
-const pino = require('pino')
-const qrcode = require('qrcode-terminal')
+import fs from 'fs'
+import path from 'path'
+import { fileURLToPath } from 'url'
+import { config } from './config.js'
 
-async function startBot() {
-  const { state, saveCreds } = await useMultiFileAuthState('./session')
+const __filename = fileURLToPath(import.meta.url)
+const __dirname = path.dirname(__filename)
 
-  const sock = makeWASocket({
-    logger: pino({ level: 'silent' }),
-    auth: state
-  })
+// load plugins
+const plugins = []
 
-  sock.ev.on('creds.update', saveCreds)
-
-  sock.ev.on('connection.update', (u) => {
-    if (u.qr) qrcode.generate(u.qr, { small: true })
-    if (u.connection === 'open') {
-      console.log('🤖 Azertyy Bot Online')
-    }
-  })
+const pluginPath = path.join(__dirname, 'plugins')
+for (const file of fs.readdirSync(pluginPath)) {
+  if (file.endsWith('.js')) {
+    const plugin = await import(`./plugins/${file}`)
+    plugins.push(plugin.default)
+  }
 }
 
-startBot()
+console.log(`🤖 ${config.botName} siap!`)
+console.log(`📦 Plugin dimuat: ${plugins.length}`)
+
+// simulasi message (TEST)
+async function simulateMessage(text) {
+  const m = {
+    text,
+    reply: (msg) => console.log('BOT:', msg)
+  }
+
+  const cmd = text.slice(config.prefix.length).trim().split(/ +/)[0]
+
+  for (const p of plugins) {
+    if (p.command.includes(cmd)) {
+      await p.run(m)
+    }
+  }
+}
+
+// TEST MANUAL
+simulateMessage('.ping')
+simulateMessage('.menu')
+simulateMessage('.owner')
+simulateMessage('.info')
+simulateMessage('.runtime')
+
